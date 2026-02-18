@@ -1,6 +1,5 @@
 package com.pdfreader.app.ui.screens
 
-import android.graphics.Bitmap
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -9,7 +8,6 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -208,9 +206,9 @@ fun PdfViewerScreen(
             )
         }
 
-        // Bottom bar overlay
+        // Bottom bar overlay (only when document has pages)
         AnimatedVisibility(
-            visible = state.showControls,
+            visible = state.showControls && state.pageCount > 0,
             enter = slideInVertically { it } + fadeIn(),
             exit = slideOutVertically { it } + fadeOut(),
             modifier = Modifier.align(Alignment.BottomCenter)
@@ -340,15 +338,16 @@ private fun BottomBar(
             .padding(horizontal = 16.dp, vertical = 8.dp)
     ) {
         // Page slider
-        AnimatedVisibility(visible = showPageSlider) {
+        AnimatedVisibility(visible = showPageSlider && pageCount > 1) {
             Column(
                 modifier = Modifier.padding(bottom = 8.dp)
             ) {
+                val safePageCount = pageCount.coerceAtLeast(1)
                 Slider(
-                    value = (currentPage + 1).toFloat(),
+                    value = (currentPage + 1).toFloat().coerceIn(1f, safePageCount.toFloat()),
                     onValueChange = { onPageSliderChange(it.toInt()) },
-                    valueRange = 1f..pageCount.toFloat(),
-                    steps = (pageCount - 2).coerceAtLeast(0),
+                    valueRange = 1f..safePageCount.toFloat(),
+                    steps = (safePageCount - 2).coerceAtLeast(0),
                     colors = SliderDefaults.colors(
                         thumbColor = MaterialTheme.colorScheme.primary,
                         activeTrackColor = MaterialTheme.colorScheme.primary

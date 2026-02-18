@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
@@ -14,7 +15,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.core.view.WindowCompat
 import com.pdfreader.app.ui.screens.HomeScreen
 import com.pdfreader.app.ui.screens.PdfViewerScreen
 import com.pdfreader.app.ui.theme.PDFReaderTheme
@@ -32,8 +32,23 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
-        WindowCompat.setDecorFitsSystemWindows(window, false)
+
+        try {
+            enableEdgeToEdge()
+        } catch (_: Exception) {
+            // Fallback: some OEM devices don't support enableEdgeToEdge properly
+        }
+
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (viewModel.state.value.isDocumentOpen) {
+                    viewModel.closeDocument()
+                } else {
+                    isEnabled = false
+                    onBackPressedDispatcher.onBackPressed()
+                }
+            }
+        })
 
         handleIntent(intent)
 
@@ -92,31 +107,20 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    override fun onNewIntent(intent: Intent?) {
+    override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        intent?.let { handleIntent(it) }
+        handleIntent(intent)
     }
 
     private fun handleIntent(intent: Intent) {
-        when (intent.action) {
-            Intent.ACTION_VIEW -> {
-                intent.data?.let { uri ->
-                    viewModel.openDocument(uri)
-                }
+        if (intent.action == Intent.ACTION_VIEW) {
+            intent.data?.let { uri ->
+                viewModel.openDocument(uri)
             }
         }
     }
 
     private fun openPdfPicker() {
         openDocumentLauncher.launch(arrayOf("application/pdf"))
-    }
-
-    @Deprecated("Deprecated in Java")
-    override fun onBackPressed() {
-        if (viewModel.state.value.isDocumentOpen) {
-            viewModel.closeDocument()
-        } else {
-            super.onBackPressed()
-        }
     }
 }
